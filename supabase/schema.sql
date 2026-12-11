@@ -3,7 +3,7 @@
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  email text not null,
+  email text not null unique,
   full_name text,
   is_admin boolean not null default false,
   created_at timestamptz not null default now()
@@ -12,7 +12,7 @@ create table if not exists public.profiles (
 create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
-  email text not null,
+  email text not null unique,
   status text not null check (status in ('active', 'canceled', 'past_due', 'trialing')),
   provider text not null default 'kiwify',
   external_id text,
@@ -39,6 +39,25 @@ create table if not exists public.tutorials (
   video_url text not null,
   order_index int not null default 0
 );
+
+-- Trigger para criar perfil automaticamente ao cadastrar usuário
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, coalesce(new.email, ''), new.raw_user_meta_data ->> 'full_name')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
 
 -- Habilita Row Level Security (RLS)
 alter table public.profiles enable row level security;
