@@ -1,7 +1,7 @@
 {
-  "name": "Leitura Invisível — RCS StudioGo",
-  "short_name": "StudioGo",
-  "description": "Teleprompter invisível com gravação 9:16 e 16:9, rolagem por voz e área de membros.",
+  "name": "RCS StudioGo",
+  "short_name": "RCS StudioGo",
+  "description": "Estúdio de gravação com teleprompter inteligente para celular e web: 9:16, 16:9 e rolagem por voz.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
@@ -10,9 +10,15 @@
   "lang": "pt-BR",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

@@ -153,9 +153,7 @@ export function AccountHeader({
     <div className="flex items-center justify-between gap-3 py-3 px-4 border-b border-[#2a2a30] bg-[#17171b]/80 backdrop-blur sticky top-0 z-20">
       <div className="flex items-center gap-2.5">
         <span className="w-3 h-3 rounded-full bg-[#e8262d]" />
-        <span className="font-black text-sm tracking-tight">
-          Leitura Invisível
-        </span>
+        <span className="font-black text-sm tracking-tight">RCS</span>
         <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1f1f25] text-[#a1a1aa]">
           StudioGo
         </span>
