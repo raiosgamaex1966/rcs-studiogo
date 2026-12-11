@@ -1,0 +1,76 @@
+-- Schema do banco de dados para o RCS StudioGo (Leitura Invisível)
+-- Execute no SQL Editor do seu projeto Supabase
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  full_name text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  email text not null,
+  status text not null check (status in ('active', 'canceled', 'past_due', 'trialing')),
+  provider text not null default 'kiwify',
+  external_id text,
+  expires_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists subscriptions_email_idx on public.subscriptions (email);
+create index if not exists subscriptions_user_idx on public.subscriptions (user_id);
+
+create table if not exists public.scripts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  body text not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.tutorials (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text not null,
+  duration text not null default '3 min',
+  video_url text not null,
+  order_index int not null default 0
+);
+
+-- Habilita Row Level Security (RLS)
+alter table public.profiles enable row level security;
+alter table public.subscriptions enable row level security;
+alter table public.scripts enable row level security;
+alter table public.tutorials enable row level security;
+
+-- Políticas de acesso
+create policy "Users can view own profile"
+  on public.profiles for select
+  using (auth.uid() = id);
+
+create policy "Users can update own profile"
+  on public.profiles for update
+  using (auth.uid() = id);
+
+create policy "Users can view own subscription"
+  on public.subscriptions for select
+  using (auth.uid() = user_id or lower(email) = lower(auth.jwt() ->> 'email'));
+
+create policy "Active subscribers manage own scripts"
+  on public.scripts for all
+  using (
+    auth.uid() = user_id
+    and exists (
+      select 1 from public.subscriptions s
+      where (s.user_id = auth.uid() or lower(s.email) = lower(auth.jwt() ->> 'email'))
+        and s.status in ('active', 'trialing')
+        and (s.expires_at is null or s.expires_at > now())
+    )
+  )
+  with check (auth.uid() = user_id);
+
+create policy "Authenticated users can read tutorials"
+  on public.tutorials for select
+  using (auth.role() = 'authenticated');

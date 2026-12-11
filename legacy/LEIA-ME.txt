@@ -1,0 +1,27 @@
+LEITURA INVISÍVEL — VERSÃO STANDALONE
+=====================================
+
+O que é:
+  O aplicativo Leitura Invisível num único arquivo HTML, sem servidor.
+  Colar o roteiro, teleprompter invisível, câmera da frente e de trás,
+  gravação em pé 9:16, deitado 16:9 ou os dois formatos numa gravação só,
+  rolagem por voz, velocidade, tamanho da letra e modo Só texto.
+
+Como usar:
+  1. Descompacte o zip.
+  2. Abra o arquivo index.html no navegador (Chrome ou Firefox).
+  3. Permita câmera e microfone quando o navegador pedir.
+
+Importante:
+  - Os roteiros salvos ficam no navegador deste aparelho.
+  - Em alguns navegadores a câmera só abre com o arquivo hospedado
+    em https ou via localhost. Se a câmera não abrir ao abrir o
+    arquivo direto, suba a pasta para uma hospedagem (por exemplo,
+    Netlify Drop ou GitHub Pages) ou rode um servidor local:
+    python3 -m http.server
+    e abra http://localhost:8000
+  - Os vídeos gravados são salvos como arquivos WebM para baixar.
+
+Conteúdo do zip:
+  - index.html  (o aplicativo completo)
+  - LEIA-ME.txt (estas instruções)

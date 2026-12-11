@@ -1,0 +1,19 @@
+{
+  "name": "Leitura Invisível — RCS StudioGo",
+  "short_name": "StudioGo",
+  "description": "Teleprompter invisível com gravação 9:16 e 16:9, rolagem por voz e área de membros.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b0d",
+  "theme_color": "#0b0b0d",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
