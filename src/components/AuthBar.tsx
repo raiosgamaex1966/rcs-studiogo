@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Lock, LogIn, LogOut, Sparkles } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { HumanCheck, type HumanCheckValue } from "@/components/HumanCheck";
 
 interface AuthModalProps {
   onSuccess: () => void;
@@ -16,9 +17,27 @@ export function AuthModal({ onSuccess, onClose }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [human, setHuman] = useState<HumanCheckValue>({
+    verified: false,
+    honeypot: "",
+    challengeA: 0,
+    challengeB: 0,
+    answer: "",
+    turnstileToken: "",
+  });
+
+  const handleHumanChange = useCallback((val: HumanCheckValue) => {
+    setHuman(val);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (human.honeypot.trim().length > 0) return;
+    if (!human.verified) {
+      setError("Complete a verificação 'Não sou robô' antes de entrar.");
+      return;
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
@@ -97,6 +116,8 @@ export function AuthModal({ onSuccess, onClose }: AuthModalProps) {
               className="w-full rounded-xl border border-[#2a2a30] bg-[#0b0b0d] px-3.5 py-2.5 text-sm outline-none focus:border-[#e8262d]"
             />
           </div>
+
+          <HumanCheck onChange={handleHumanChange} />
 
           {error && (
             <p className="text-xs font-semibold text-[#f5b301]">{error}</p>

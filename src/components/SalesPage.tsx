@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
+  Clock,
   LogIn,
   MessageCircle,
   Mic,
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { getVideoEmbed } from "@/lib/videoEmbed";
+import { maskBrazilianPhone } from "@/lib/phoneValidation";
+import { HumanCheck, type HumanCheckValue } from "@/components/HumanCheck";
 
 const WHATSAPP_URL =
   "https://wa.me/5522992196411?text=Ol%C3%A1!%20Vi%20o%20v%C3%ADdeo%20do%20RCS%20StudioGo%20e%20quero%20obter%20meu%20acesso.";
@@ -25,10 +28,32 @@ interface PresentationVideo {
 
 export function SalesPage({
   onOpenLogin,
+  onTrialStarted,
 }: {
   onOpenLogin?: () => void;
+  onTrialStarted?: () => void;
 }) {
   const [video, setVideo] = useState<PresentationVideo | null>(null);
+
+  // Formulário de Teste Grátis (1 hora)
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [human, setHuman] = useState<HumanCheckValue>({
+    verified: false,
+    honeypot: "",
+    challengeA: 0,
+    challengeB: 0,
+    answer: "",
+    turnstileToken: "",
+  });
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
+
+  const handleHumanChange = useCallback((val: HumanCheckValue) => {
+    setHuman(val);
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -52,11 +77,59 @@ export function SalesPage({
       });
   }, []);
 
+  const handleStartTrial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTrialError(null);
+
+    if (!human.verified) {
+      setTrialError("Complete a verificação 'Não sou robô' para liberar seu teste.");
+      return;
+    }
+
+    setTrialLoading(true);
+    try {
+      const res = await fetch("/api/trial/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          email,
+          phone,
+          password,
+          honeypot: human.honeypot,
+          challengeA: human.challengeA,
+          challengeB: human.challengeB,
+          answer: human.answer,
+          turnstileToken: human.turnstileToken,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Não foi possível iniciar o teste.");
+      }
+
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        });
+      }
+      onTrialStarted?.();
+    } catch (err) {
+      setTrialError(
+        err instanceof Error ? err.message : "Erro ao criar conta de teste."
+      );
+    } finally {
+      setTrialLoading(false);
+    }
+  };
+
   const embed = video?.videoUrl ? getVideoEmbed(video.videoUrl) : null;
 
   return (
     <div className="min-h-screen bg-[#09090d] text-[#f5f5f7] relative overflow-hidden">
-      {/* Glow de estúdio no fundo */}
+      {/* Glow de estúdio */}
       <div
         className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] rounded-full opacity-25 blur-[120px]"
         style={{
@@ -163,16 +236,14 @@ export function SalesPage({
             </div>
 
             {video?.title && (
-              <div className="px-3 pt-3 pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-white">{video.title}</p>
-                  <p className="text-xs text-zinc-400">{video.description}</p>
-                </div>
+              <div className="px-3 pt-3 pb-1">
+                <p className="text-sm font-bold text-white">{video.title}</p>
+                <p className="text-xs text-zinc-400">{video.description}</p>
               </div>
             )}
           </div>
 
-          {/* CTA Principal — Botão Obter Vídeo / Acesso WhatsApp */}
+          {/* CTA Principal */}
           <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
             <a
               href={WHATSAPP_URL}
@@ -184,21 +255,114 @@ export function SalesPage({
               Obter Vídeo e Acesso no WhatsApp
             </a>
 
-            {onOpenLogin && (
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-6 py-4 text-sm font-bold transition"
-              >
-                <LogIn className="w-4 h-4" />
-                Entrar na Área de Membros
-              </button>
-            )}
+            <a
+              href="#teste-gratis"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 px-6 py-4 text-sm font-extrabold transition"
+            >
+              <Clock className="w-4 h-4" />
+              Testar Grátis por 1 Hora
+            </a>
           </div>
-          <p className="mt-2.5 text-center text-xs text-zinc-400">
-            Atendimento direto pelo WhatsApp (22) 99219-6411 · Acesso imediato no
-            celular e PC
-          </p>
+        </section>
+
+        {/* Seção de Teste Grátis por 1 Hora */}
+        <section
+          id="teste-gratis"
+          className="mt-14 max-w-2xl mx-auto rounded-3xl border border-orange-500/30 bg-zinc-900/75 backdrop-blur-xl p-6 sm:p-8 shadow-2xl"
+        >
+          <div className="text-center mb-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 px-3 py-1 text-xs font-bold text-orange-300 mb-2">
+              <Clock className="w-3.5 h-3.5" />
+              Acesso imediato por 60 minutos
+            </span>
+            <h2 className="text-2xl font-black">
+              Teste o RCS StudioGo grátis por 1 hora
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+              Preencha seus dados reais abaixo para liberar o estúdio agora
+              mesmo no seu celular ou computador.
+            </p>
+          </div>
+
+          <form onSubmit={handleStartTrial} className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-bold text-zinc-300 mb-1">
+                Nome completo
+              </label>
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Seu nome completo"
+                className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-sm outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-zinc-300 mb-1">
+                  E-mail
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-zinc-300 mb-1">
+                  WhatsApp (com DDD)
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(maskBrazilianPhone(e.target.value))}
+                  placeholder="(22) 99999-9999"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-zinc-300 mb-1">
+                Crie uma senha para entrar
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-sm outline-none focus:border-orange-500"
+              />
+            </div>
+
+            <HumanCheck onChange={handleHumanChange} />
+
+            {trialError && (
+              <p className="text-xs font-semibold text-[#f5b301]">
+                {trialError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={trialLoading}
+              className="w-full rounded-full bg-gradient-to-r from-[#f97316] to-[#ef4444] hover:brightness-110 py-3.5 text-sm font-black text-white shadow-lg shadow-orange-500/25 disabled:opacity-50 transition"
+            >
+              {trialLoading
+                ? "Liberando acesso..."
+                : "Liberar Teste Grátis de 1 Hora"}
+            </button>
+          </form>
         </section>
 
         {/* Recursos */}

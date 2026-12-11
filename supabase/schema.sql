@@ -5,6 +5,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null unique,
   full_name text,
+  phone text,
   is_admin boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -13,6 +14,7 @@ create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
   email text not null unique,
+  phone text,
   status text not null check (status in ('active', 'canceled', 'past_due', 'trialing')),
   provider text not null default 'kiwify',
   external_id text,
@@ -47,9 +49,16 @@ language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, coalesce(new.email, ''), new.raw_user_meta_data ->> 'full_name')
-  on conflict (id) do nothing;
+  insert into public.profiles (id, email, full_name, phone)
+  values (
+    new.id,
+    coalesce(new.email, ''),
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'phone'
+  )
+  on conflict (id) do update
+    set full_name = coalesce(excluded.full_name, public.profiles.full_name),
+        phone = coalesce(excluded.phone, public.profiles.phone);
   return new;
 end;
 $$;

@@ -6,6 +6,7 @@ import {
   Camera,
   ChevronDown,
   ClipboardPaste,
+  Clock,
   Eraser,
   ExternalLink,
   Lock,
@@ -13,6 +14,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Type,
+  Users,
   Video,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,6 +33,7 @@ import { ReviewScreen } from "@/components/ReviewScreen";
 import { AccountHeader, AuthModal } from "@/components/AuthBar";
 import { TutorialsTab } from "@/components/TutorialsTab";
 import { SalesPage } from "@/components/SalesPage";
+import { LeadsTab } from "@/components/LeadsTab";
 
 const SETTINGS_KEY = "leitura-invisivel:settings";
 const DRAFT_KEY = "leitura-invisivel:draft";
@@ -42,7 +45,7 @@ const EMPTY_TEXT_ONLY =
   "Você ainda não colou o roteiro.\n\nToque em Texto, cole o que você vai ler e volte aqui para treinar a leitura.";
 
 type ScreenMode = "editor" | "camera" | "text" | "review";
-type ActiveTab = "studio" | "tutorials";
+type ActiveTab = "studio" | "tutorials" | "leads";
 
 export default function HomePage() {
   const [screen, setScreen] = useState<ScreenMode>("editor");
@@ -69,6 +72,7 @@ export default function HomePage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [hasActiveSub, setHasActiveSub] = useState(false);
+  const [trialMinutesLeft, setTrialMinutesLeft] = useState<number | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   const supabaseConfigured = isSupabaseConfigured();
@@ -131,6 +135,16 @@ export default function HomePage() {
       Boolean(sub) &&
       (!sub?.expires_at || new Date(sub.expires_at) > new Date());
     setHasActiveSub(active);
+
+    if (active && sub?.status === "trialing" && sub.expires_at) {
+      const mins = Math.max(
+        1,
+        Math.round((new Date(sub.expires_at).getTime() - Date.now()) / 60000)
+      );
+      setTrialMinutesLeft(mins);
+    } else {
+      setTrialMinutesLeft(null);
+    }
 
     if (active) {
       const { data: cloudScripts } = await supabase
@@ -346,7 +360,10 @@ export default function HomePage() {
   if (supabaseConfigured && !userId) {
     return (
       <>
-        <SalesPage onOpenLogin={() => setAuthModalOpen(true)} />
+        <SalesPage
+          onOpenLogin={() => setAuthModalOpen(true)}
+          onTrialStarted={() => refreshCloudSession()}
+        />
         {authModalOpen && (
           <AuthModal
             onClose={() => setAuthModalOpen(false)}
@@ -397,6 +414,20 @@ export default function HomePage() {
               <BookOpen className="w-4 h-4" />
               Aulas (Como usar)
             </button>
+            {(!supabaseConfigured || isAdmin) && (
+              <button
+                type="button"
+                onClick={() => setTab("leads")}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition ${
+                  tab === "leads"
+                    ? "bg-gradient-to-r from-[#f97316] to-[#ef4444] text-white shadow-lg shadow-orange-500/20"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                Leads
+              </button>
+            )}
           </div>
 
           <Link
@@ -408,8 +439,28 @@ export default function HomePage() {
           </Link>
         </div>
 
+        {trialMinutesLeft !== null && (
+          <div className="mb-5 rounded-2xl border border-orange-500/35 bg-orange-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-2 text-orange-200 font-semibold">
+              <Clock className="w-4 h-4 text-orange-400" />
+              Teste grátis ativo — restam aproximadamente{" "}
+              <strong>{trialMinutesLeft} min</strong>.
+            </span>
+            <a
+              href="https://wa.me/5522992196411?text=Ol%C3%A1!%20Estou%20testando%20o%20RCS%20StudioGo%20e%20quero%20ativar%20o%20acesso%20PRO."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full bg-emerald-500 text-black px-3.5 py-1.5 font-black"
+            >
+              Ativar Acesso Definitivo
+            </a>
+          </div>
+        )}
+
         {tab === "tutorials" ? (
           <TutorialsTab isAdmin={!supabaseConfigured || isAdmin} />
+        ) : tab === "leads" ? (
+          <LeadsTab />
         ) : (
           <>
             {isLocked && (
