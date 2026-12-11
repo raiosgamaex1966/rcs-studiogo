@@ -5,6 +5,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   full_name text,
+  is_admin boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -74,3 +75,47 @@ create policy "Active subscribers manage own scripts"
 create policy "Authenticated users can read tutorials"
   on public.tutorials for select
   using (auth.role() = 'authenticated');
+
+create policy "Admins can manage tutorials"
+  on public.tutorials for all
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+-- Bucket de armazenamento para vídeos MP4 das aulas
+insert into storage.buckets (id, name, public)
+values ('tutorials', 'tutorials', true)
+on conflict (id) do nothing;
+
+create policy "Public read tutorial videos"
+  on storage.objects for select
+  using (bucket_id = 'tutorials');
+
+create policy "Admins can upload tutorial videos"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'tutorials'
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+create policy "Admins can delete tutorial videos"
+  on storage.objects for delete
+  using (
+    bucket_id = 'tutorials'
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );

@@ -66,6 +66,7 @@ export default function HomePage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [hasActiveSub, setHasActiveSub] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const supabaseConfigured = isSupabaseConfigured();
 
@@ -104,6 +105,17 @@ export default function HomePage() {
 
     setUserEmail(user.email || null);
     setUserId(user.id);
+
+    const adminEmailEnv = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").trim().toLowerCase();
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+    setIsAdmin(
+      Boolean(profile?.is_admin) ||
+        (Boolean(adminEmailEnv) && user.email?.toLowerCase() === adminEmailEnv)
+    );
 
     const { data: sub } = await supabase
       .from("subscriptions")
@@ -367,7 +379,7 @@ export default function HomePage() {
         </div>
 
         {tab === "tutorials" ? (
-          <TutorialsTab />
+          <TutorialsTab isAdmin={!supabaseConfigured || isAdmin} />
         ) : (
           <>
             {isLocked && (
