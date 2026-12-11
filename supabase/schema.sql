@@ -91,9 +91,9 @@ create policy "Active subscribers manage own scripts"
   )
   with check (auth.uid() = user_id);
 
-create policy "Authenticated users can read tutorials"
+create policy "Anyone can read tutorials for presentation"
   on public.tutorials for select
-  using (auth.role() = 'authenticated');
+  using (true);
 
 create policy "Admins can manage tutorials"
   on public.tutorials for all

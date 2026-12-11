@@ -150,13 +150,19 @@ export function AccountHeader({
   const configured = isSupabaseConfigured();
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3 px-4 border-b border-[#2a2a30] bg-[#17171b]/80 backdrop-blur sticky top-0 z-20">
+    <div className="flex items-center justify-between gap-3 py-3 px-4 border-b border-white/10 bg-[#09090d]/85 backdrop-blur-md sticky top-0 z-20">
       <div className="flex items-center gap-2.5">
-        <span className="w-3 h-3 rounded-full bg-[#e8262d]" />
-        <span className="font-black text-sm tracking-tight">RCS</span>
-        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1f1f25] text-[#a1a1aa]">
-          StudioGo
+        <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#f97316] to-[#ef4444] flex items-center justify-center font-black text-xs text-white shadow-md shadow-orange-500/20">
+          RCS
         </span>
+        <div>
+          <span className="font-black text-sm tracking-tight block leading-none">
+            RCS StudioGo
+          </span>
+          <span className="text-[10px] text-zinc-400">
+            Estúdio de Gravação
+          </span>
+        </div>
       </div>
 
       {!configured ? (

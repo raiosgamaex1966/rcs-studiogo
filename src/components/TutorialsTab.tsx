@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { TutorialItem } from "@/types/prompter";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { getVideoEmbed } from "@/lib/videoEmbed";
 
 const DEFAULT_TUTORIALS: TutorialItem[] = [
   {
@@ -42,33 +43,6 @@ const DEFAULT_TUTORIALS: TutorialItem[] = [
     videoUrl: "",
   },
 ];
-
-function getEmbedUrl(url: string): { type: "iframe" | "video"; src: string } | null {
-  const trimmed = url.trim();
-  if (!trimmed) return null;
-
-  // YouTube (watch, youtu.be, shorts, embed)
-  const ytMatch = trimmed.match(
-    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
-  );
-  if (ytMatch?.[1]) {
-    return {
-      type: "iframe",
-      src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
-    };
-  }
-
-  // Vimeo
-  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vimeoMatch?.[1]) {
-    return {
-      type: "iframe",
-      src: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
-    };
-  }
-
-  return { type: "video", src: trimmed };
-}
 
 interface TutorialsTabProps {
   isAdmin?: boolean;
@@ -126,7 +100,7 @@ export function TutorialsTab({ isAdmin = false }: TutorialsTabProps) {
   }, [supabaseConfigured, loadTutorials]);
 
   const active = tutorials.find((t) => t.id === activeId) || tutorials[0];
-  const media = active?.videoUrl ? getEmbedUrl(active.videoUrl) : null;
+  const media = active?.videoUrl ? getVideoEmbed(active.videoUrl) : null;
 
   const resetForm = () => {
     setEditingId(null);

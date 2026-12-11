@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ClipboardPaste,
   Eraser,
+  ExternalLink,
   Lock,
   Save,
   SlidersHorizontal,
@@ -14,6 +15,7 @@ import {
   Type,
   Video,
 } from "lucide-react";
+import Link from "next/link";
 import {
   DEFAULT_SETTINGS,
   type PrompterSettings,
@@ -28,6 +30,7 @@ import { TextOnlyStage } from "@/components/TextOnlyStage";
 import { ReviewScreen } from "@/components/ReviewScreen";
 import { AccountHeader, AuthModal } from "@/components/AuthBar";
 import { TutorialsTab } from "@/components/TutorialsTab";
+import { SalesPage } from "@/components/SalesPage";
 
 const SETTINGS_KEY = "leitura-invisivel:settings";
 const DRAFT_KEY = "leitura-invisivel:draft";
@@ -340,8 +343,25 @@ export default function HomePage() {
     );
   }
 
+  if (supabaseConfigured && !userId) {
+    return (
+      <>
+        <SalesPage onOpenLogin={() => setAuthModalOpen(true)} />
+        {authModalOpen && (
+          <AuthModal
+            onClose={() => setAuthModalOpen(false)}
+            onSuccess={() => {
+              setAuthModalOpen(false);
+              refreshCloudSession();
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#0b0b0d] text-[#f5f5f7]">
+    <div className="min-h-screen bg-[#09090d] text-[#f5f5f7]">
       <AccountHeader
         userEmail={userEmail}
         hasActiveSub={hasActiveSub}
@@ -349,33 +369,43 @@ export default function HomePage() {
         onSignOut={handleSignOut}
       />
 
-      <main className="max-w-3xl mx-auto px-4 py-6 pb-[calc(48px+env(safe-area-inset-bottom,0px))]">
-        {/* Navegação Gravador / Aulas */}
-        <div className="flex gap-2 mb-6 bg-[#17171b] p-1 rounded-2xl border border-[#2a2a30]">
-          <button
-            type="button"
-            onClick={() => setTab("studio")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition ${
-              tab === "studio"
-                ? "bg-[#e8262d] text-white"
-                : "text-[#a1a1aa] hover:text-white"
-            }`}
+      <main className="max-w-5xl mx-auto px-4 py-6 pb-[calc(48px+env(safe-area-inset-bottom,0px))]">
+        {/* Navegação Gravador / Aulas / Página de Vendas */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex flex-1 min-w-[260px] gap-2 bg-zinc-900/80 p-1.5 rounded-2xl border border-white/10">
+            <button
+              type="button"
+              onClick={() => setTab("studio")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition ${
+                tab === "studio"
+                  ? "bg-gradient-to-r from-[#f97316] to-[#ef4444] text-white shadow-lg shadow-orange-500/20"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Video className="w-4 h-4" />
+              Estúdio
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("tutorials")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition ${
+                tab === "tutorials"
+                  ? "bg-gradient-to-r from-[#f97316] to-[#ef4444] text-white shadow-lg shadow-orange-500/20"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              Aulas (Como usar)
+            </button>
+          </div>
+
+          <Link
+            href="/vendas"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-900/80 hover:border-orange-500/50 px-3.5 py-2.5 text-xs font-bold text-zinc-300 hover:text-white transition"
           >
-            <Video className="w-4 h-4" />
-            Gravador
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("tutorials")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition ${
-              tab === "tutorials"
-                ? "bg-[#e8262d] text-white"
-                : "text-[#a1a1aa] hover:text-white"
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            Aulas (Como usar)
-          </button>
+            <ExternalLink className="w-3.5 h-3.5 text-orange-400" />
+            Página de Vendas
+          </Link>
         </div>
 
         {tab === "tutorials" ? (
@@ -383,253 +413,247 @@ export default function HomePage() {
         ) : (
           <>
             {isLocked && (
-              <div className="mb-6 rounded-2xl border border-[#e8262d] bg-[#e8262d]/10 p-5">
+              <div className="mb-6 rounded-2xl border border-orange-500/40 bg-orange-500/10 p-5">
                 <div className="flex items-start gap-3">
-                  <Lock className="w-5 h-5 text-[#e8262d] shrink-0 mt-0.5" />
+                  <Lock className="w-5 h-5 text-orange-400 shrink-0 mt-0.5" />
                   <div>
                     <h2 className="font-extrabold text-base">
-                      {userId
-                        ? "Assinatura necessária para gravar"
-                        : "Área de Membros — Faça login para continuar"}
+                      Assinatura necessária para gravar
                     </h2>
-                    <p className="text-sm text-[#a1a1aa] mt-1">
-                      {userId
-                        ? "Sua conta ainda não possui uma assinatura ativa. Adquira seu acesso para liberar o teleprompter e sincronizar seus roteiros."
-                        : "Entre com o e-mail usado na compra para liberar o gravador e acessar seus roteiros na nuvem."}
+                    <p className="text-sm text-zinc-300 mt-1">
+                      Sua conta ainda não possui uma assinatura ativa. Adquira
+                      seu acesso pelo WhatsApp para liberar o estúdio.
                     </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {!userId && (
-                        <button
-                          type="button"
-                          onClick={() => setAuthModalOpen(true)}
-                          className="rounded-full bg-[#e8262d] px-5 py-2 text-sm font-bold text-white"
-                        >
-                          Entrar na minha conta
-                        </button>
-                      )}
-                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            <h1 className="text-2xl sm:text-3xl font-black leading-tight">
-              Cole o roteiro, abra a câmera e grave lendo.
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#a1a1aa]">
-              O texto rola na sua tela, pertinho da lente — e{" "}
-              <strong className="text-[#f5f5f7]">
-                não sai no vídeo gravado
-              </strong>
-              .
-            </p>
+            <div className="grid lg:grid-cols-[1.35fr_1fr] gap-6 items-start">
+              {/* Coluna Esquerda: Editor do Roteiro */}
+              <div className="rounded-3xl border border-white/10 bg-zinc-900/60 backdrop-blur p-5 sm:p-6 space-y-4">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-black leading-tight">
+                    Prepare seu roteiro e entre no ar.
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+                    O texto rola na tela perto da lente e{" "}
+                    <strong className="text-white">
+                      não sai no vídeo gravado
+                    </strong>
+                    .
+                  </p>
+                </div>
 
-            {/* Editor */}
-            <div className="mt-6 space-y-4">
-              <label className="block">
-                <span className="block text-sm font-bold mb-1.5">
-                  Título do roteiro{" "}
-                  <span className="font-normal text-[#a1a1aa]">(opcional)</span>
-                </span>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex.: Vídeo de apresentação do produto"
-                  className="w-full rounded-xl border border-[#2a2a30] bg-[#17171b] px-4 py-3 text-base outline-none focus:border-[#e8262d]"
-                />
-              </label>
-
-              <label className="block">
-                <span className="flex items-baseline justify-between gap-2 text-sm font-bold mb-1.5">
-                  <span>Roteiro</span>
-                  <span className="text-xs font-normal text-[#a1a1aa] tabular-nums">
-                    {words} {words === 1 ? "palavra" : "palavras"}
-                    {words > 0
-                      ? ` · leitura ≈ ${estTime} na Vel ${settings.speed}`
-                      : ""}
+                <label className="block">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    Título do roteiro
                   </span>
-                </span>
-                <textarea
-                  rows={8}
-                  value={scriptBody}
-                  onChange={(e) => handleScriptChange(e.target.value)}
-                  placeholder={
-                    "Você sabia que pode estar perdendo clientes todos os dias simplesmente porque não grava vídeos?\n\nCole aqui o texto que você vai ler."
-                  }
-                  className="w-full rounded-xl border border-[#2a2a30] bg-[#17171b] px-4 py-3 text-base leading-relaxed outline-none focus:border-[#e8262d] resize-y min-h-[180px]"
-                />
-              </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ex.: Vídeo de apresentação do produto"
+                    className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-sm outline-none focus:border-orange-500"
+                  />
+                </label>
 
-              {editorError && (
-                <p className="text-sm font-semibold text-[#f5b301]">
-                  {editorError}
-                </p>
-              )}
-              {editorNotice && (
-                <p className="text-sm text-[#a1a1aa]">{editorNotice}</p>
-              )}
+                <label className="block">
+                  <span className="flex items-baseline justify-between gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    <span>Roteiro</span>
+                    <span className="font-semibold text-orange-400 tabular-nums normal-case">
+                      {words} {words === 1 ? "palavra" : "palavras"}
+                      {words > 0
+                        ? ` · ≈ ${estTime} na Vel ${settings.speed}`
+                        : ""}
+                    </span>
+                  </span>
+                  <textarea
+                    rows={9}
+                    value={scriptBody}
+                    onChange={(e) => handleScriptChange(e.target.value)}
+                    placeholder={
+                      "Você sabia que pode estar perdendo clientes todos os dias simplesmente porque não grava vídeos?\n\nCole aqui o texto que você vai ler."
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-[#09090d] px-4 py-3 text-base leading-relaxed outline-none focus:border-orange-500 resize-y min-h-[200px]"
+                  />
+                </label>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handlePaste}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2a2a30] bg-[#17171b] px-4 py-2 text-sm font-bold"
-                >
-                  <ClipboardPaste className="w-4 h-4" />
-                  Colar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveScript}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2a2a30] bg-[#17171b] px-4 py-2 text-sm font-bold"
-                >
-                  <Save className="w-4 h-4" />
-                  {currentId ? "Salvar alterações" : "Salvar roteiro"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#2a2a30] bg-[#17171b] px-4 py-2 text-sm font-bold"
-                >
-                  <Eraser className="w-4 h-4" />
-                  Limpar
-                </button>
+                {editorError && (
+                  <p className="text-sm font-semibold text-[#f5b301]">
+                    {editorError}
+                  </p>
+                )}
+                {editorNotice && (
+                  <p className="text-sm text-emerald-400">{editorNotice}</p>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handlePaste}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold"
+                  >
+                    <ClipboardPaste className="w-4 h-4" />
+                    Colar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveScript}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold"
+                  >
+                    <Save className="w-4 h-4" />
+                    {currentId ? "Salvar alterações" : "Salvar roteiro"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold"
+                  >
+                    <Eraser className="w-4 h-4" />
+                    Limpar
+                  </button>
+                </div>
+              </div>
+
+              {/* Coluna Direita: Controles, Gravação e Roteiros Salvos */}
+              <div className="space-y-5">
+                <div className="rounded-3xl border border-white/10 bg-zinc-900/60 backdrop-blur p-5 space-y-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                      Formato do vídeo
+                    </p>
+                    <FormatPicker
+                      value={settings.format}
+                      onChange={(format) => updateSettings({ format })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-[1fr_1.4fr] gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => setScreen("text")}
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 py-3.5 px-3 text-sm font-extrabold disabled:opacity-40 transition"
+                    >
+                      <Type className="w-4 h-4" />
+                      Só texto
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => setScreen("camera")}
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#ef4444] hover:brightness-110 text-white py-3.5 px-4 text-sm font-black shadow-lg shadow-orange-500/25 disabled:opacity-40 transition"
+                    >
+                      <Camera className="w-4 h-4" />
+                      Abrir câmera
+                    </button>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      aria-expanded={settingsOpen}
+                      onClick={() => setSettingsOpen((o) => !o)}
+                      className={`w-full flex items-center justify-between border border-white/10 bg-[#09090d] px-4 py-3 text-sm font-bold ${
+                        settingsOpen ? "rounded-t-2xl" : "rounded-2xl"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 flex-wrap">
+                        <SlidersHorizontal className="w-4 h-4 text-orange-400" />
+                        <span>Ajustes</span>
+                        <span className="text-xs font-normal text-zinc-400">
+                          Vel {settings.speed} · {settings.fontSize}px
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          settingsOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {settingsOpen && (
+                      <div className="border border-t-0 border-white/10 bg-[#09090d] rounded-b-2xl p-4">
+                        <SettingsPanel
+                          settings={settings}
+                          onChange={updateSettings}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Roteiros salvos */}
+                <section className="rounded-3xl border border-white/10 bg-zinc-900/60 backdrop-blur p-5">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-300">
+                    Roteiros salvos
+                  </h2>
+                  {savedScripts.length === 0 ? (
+                    <p className="mt-2 text-xs text-zinc-400">
+                      Nenhum roteiro salvo ainda. Cole um texto e toque em
+                      “Salvar roteiro”.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 divide-y divide-white/10">
+                      {savedScripts.map((s) => (
+                        <li
+                          key={s.id}
+                          className="flex items-center gap-2 py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTitle(s.title);
+                              handleScriptChange(s.body);
+                              setCurrentId(s.id);
+                              setEditorNotice(`Roteiro “${s.title}” aberto.`);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                            className="flex-1 min-w-0 text-left"
+                          >
+                            <span className="block font-bold text-sm truncate">
+                              {s.title}
+                            </span>
+                            <span className="block text-xs text-zinc-400 mt-0.5">
+                              {countWords(s.body)} palavras
+                              {currentId === s.id ? " · aberto agora" : ""}
+                            </span>
+                          </button>
+
+                          {confirmDeleteId === s.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteScript(s.id)}
+                                className="rounded-full bg-[#ef4444] px-3 py-1 text-xs font-extrabold text-white"
+                              >
+                                Excluir
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold"
+                              >
+                                Não
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Excluir roteiro ${s.title}`}
+                              onClick={() => setConfirmDeleteId(s.id)}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               </div>
             </div>
-
-            {/* Formato */}
-            <div className="mt-6">
-              <p className="text-sm font-bold mb-2">Formato do vídeo</p>
-              <FormatPicker
-                value={settings.format}
-                onChange={(format) => updateSettings({ format })}
-              />
-            </div>
-
-            {/* Botões principais */}
-            <div className="grid grid-cols-[1fr_1.4fr] gap-3 mt-5">
-              <button
-                type="button"
-                disabled={isLocked}
-                onClick={() => setScreen("text")}
-                className="flex items-center justify-center gap-2 rounded-2xl border border-[#2a2a30] bg-[#17171b] py-4 px-4 text-base font-extrabold disabled:opacity-40"
-              >
-                <Type className="w-5 h-5" />
-                Só texto
-              </button>
-              <button
-                type="button"
-                disabled={isLocked}
-                onClick={() => setScreen("camera")}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[#e8262d] text-white py-4 px-4 text-base font-black shadow-[0_8px_28px_rgba(232,38,45,0.35)] disabled:opacity-40"
-              >
-                <Camera className="w-5 h-5" />
-                Abrir câmera
-              </button>
-            </div>
-
-            {/* Ajustes */}
-            <div className="mt-7">
-              <button
-                type="button"
-                aria-expanded={settingsOpen}
-                onClick={() => setSettingsOpen((o) => !o)}
-                className={`w-full flex items-center justify-between border border-[#2a2a30] bg-[#17171b] px-4 py-3.5 font-extrabold ${
-                  settingsOpen ? "rounded-t-2xl" : "rounded-2xl"
-                }`}
-              >
-                <span className="flex items-center gap-2 flex-wrap">
-                  <SlidersHorizontal className="w-4 h-4" />
-                  <span>Ajustes</span>
-                  <span className="text-sm font-normal text-[#a1a1aa]">
-                    Vel {settings.speed} · letra {settings.fontSize}px
-                    {settings.voice ? " · seguindo a voz" : ""}
-                  </span>
-                </span>
-                <ChevronDown
-                  className={`w-5 h-5 transition-transform ${
-                    settingsOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {settingsOpen && (
-                <div className="border border-t-0 border-[#2a2a30] bg-[#17171b] rounded-b-2xl p-4">
-                  <SettingsPanel
-                    settings={settings}
-                    onChange={updateSettings}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Roteiros salvos */}
-            <section className="mt-8">
-              <h2 className="text-lg font-extrabold">Roteiros salvos</h2>
-              {savedScripts.length === 0 ? (
-                <p className="mt-2 text-sm text-[#a1a1aa]">
-                  Nenhum roteiro salvo ainda. Escreva ou cole um texto acima e
-                  toque em “Salvar roteiro”.
-                </p>
-              ) : (
-                <ul className="mt-3 border border-[#2a2a30] bg-[#17171b] rounded-2xl divide-y divide-[#2a2a30] overflow-hidden">
-                  {savedScripts.map((s) => (
-                    <li
-                      key={s.id}
-                      className="flex items-center gap-2 px-4 py-3"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTitle(s.title);
-                          handleScriptChange(s.body);
-                          setCurrentId(s.id);
-                          setEditorNotice(`Roteiro “${s.title}” aberto.`);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className="flex-1 min-w-0 text-left"
-                      >
-                        <span className="block font-bold text-sm truncate">
-                          {s.title}
-                        </span>
-                        <span className="block text-xs text-[#a1a1aa] mt-0.5">
-                          {countWords(s.body)} palavras
-                          {currentId === s.id ? " · aberto agora" : ""}
-                        </span>
-                      </button>
-
-                      {confirmDeleteId === s.id ? (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteScript(s.id)}
-                            className="rounded-full bg-[#e8262d] px-3 py-1.5 text-xs font-extrabold text-white"
-                          >
-                            Excluir
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-full border border-[#2a2a30] px-3 py-1.5 text-xs font-bold"
-                          >
-                            Não
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          aria-label={`Excluir roteiro ${s.title}`}
-                          onClick={() => setConfirmDeleteId(s.id)}
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-[#a1a1aa] hover:text-white"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </>
         )}
       </main>
